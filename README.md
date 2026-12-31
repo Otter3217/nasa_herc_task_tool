@@ -2,7 +2,7 @@
 
 ## What It Does
 
-Displays a greeting and two touch switches using LVGL 8.
+Contains a UI for completing the 2027 NASA HERC Tasks. These tasks include taking and saving pictures, calculating distances to predefined objects, and recieving commands via radio.
 
 ## Hardware Required
 
@@ -12,7 +12,7 @@ Displays a greeting and two touch switches using LVGL 8.
 ## How to Run
 
 1. Follow the [development environment](../../../../README.md#development-environment) to install Arduino-ESP32 and make the [bundled libraries](../../libraries/) available in your sketchbook's `libraries` directory.
-2. Select **ESP32S3 Dev Module**, Flash **16MB**, PSRAM **OPI PSRAM**, and the remaining board options.
+2. Select **ESP32S3 Dev Module**, USB CDC On Boot **Enabled**, Flash **16MB**, Partition Scheme **16M Flash (3MB APP/9.9MB FATFS)**, PSRAM **OPI PSRAM**, and the remaining board options.
 3. Open `nasa_herc_task_tool.ino` and upload. Set the serial monitor to **115200 baud**.
 
 ## Expected Result
