@@ -1,38 +1,45 @@
-#include <lvgl.h>
+// This is the main file for the NASA HERC Task Tool project. It initializes the display, touch controller, and sets up the user interface using LVGL.
+// It also handles the main loop for the application.
 
+#include <lvgl.h>
 #include <Arduino_GFX_Library.h>
 #include "TCA9554.h"
 #include "TouchDrvFT6X36.hpp"
-
 #include <SD_MMC.h>
 
 #define GFX_BL 6  // default backlight pin, you may replace DF_GFX_BL to actual backlight pin
 
+// Define the SPI pins for the display
 #define SPI_MISO 2
 #define SPI_MOSI 1
 #define SPI_SCLK 5
 
+// Define the pins for the display control
 #define LCD_CS 0
 #define LCD_DC 3
 #define LCD_RST -1
 #define LCD_HOR_RES 320
 #define LCD_VER_RES 480
 
+// Define the I2C pins for the touch controller
 #define I2C_SDA 8
 #define I2C_SCL 7
 
+// Define the I2C address for the touch controller
 int clk = 11;
 int cmd = 10;
 int d0 = 9;
 
 TCA9554 TCA(0x20);
 
+// Create the display and touch objects
 Arduino_DataBus *bus = new Arduino_ESP32SPI(LCD_DC /* DC */, LCD_CS /* CS */, SPI_SCLK /* SCK */, SPI_MOSI /* MOSI */, SPI_MISO /* MISO */);
 Arduino_GFX *gfx = new Arduino_ST7796(
   bus, LCD_RST /* RST */, 1 /* rotation */, true, LCD_HOR_RES, LCD_VER_RES);
 
 TouchDrvFT6X36 touch;
 
+// Define the screen dimensions and buffer size
 uint32_t screenWidth;
 uint32_t screenHeight;
 uint32_t bufSize;
@@ -41,9 +48,10 @@ lv_color_t *disp_draw_buf1;
 lv_color_t *disp_draw_buf2;
 lv_disp_drv_t disp_drv;
 
+// Forward declaration of the LVGL file system initialization function
 extern void lv_fs_fatfs_init(void);
 
-/* Display flushing */
+// Function to flush the buffer to the display
 void my_disp_flush(lv_disp_drv_t *disp_drv, const lv_area_t *area, lv_color_t *color_p) {
 #ifndef DIRECT_MODE
   uint32_t w = (area->x2 - area->x1 + 1);
@@ -59,7 +67,7 @@ void my_disp_flush(lv_disp_drv_t *disp_drv, const lv_area_t *area, lv_color_t *c
   lv_disp_flush_ready(disp_drv);
 }
 
-/*Read the touchpad*/
+// Function to read the touchpad
 void my_touchpad_read(lv_indev_drv_t *indev_drv, lv_indev_data_t *data) {
   int16_t x[1], y[1];
   uint8_t touched = touch.getPoint(x, y, 1);
@@ -76,6 +84,7 @@ void my_touchpad_read(lv_indev_drv_t *indev_drv, lv_indev_data_t *data) {
   }
 }
 
+// Function to reset the LCD using the TCA9554 I/O expander
 void lcd_reset(void) {
   TCA.write1(1, 1);
   delay(10);
@@ -89,11 +98,41 @@ void lcd_reset(void) {
 lv_obj_t * boot_scr;
 lv_obj_t * home_scr;
 lv_obj_t * stg_scr;
+lv_obj_t * pic_scr;
+lv_obj_t * radio_scr;
+lv_obj_t * cam_scr;
+lv_obj_t * dist_scr;
 
+// Creating the UI element for the boot screen
 lv_obj_t *img;
+
+// Creating the UI elements for the home screen
 lv_obj_t *stg_btn;
 lv_obj_t *l_stg;
+lv_obj_t *pic_btn;
+lv_obj_t *l_pic;
+lv_obj_t *radio_btn;
+lv_obj_t *l_radio;
+lv_obj_t *cam_btn;
+lv_obj_t *l_cam;
+lv_obj_t *dist_btn;
+lv_obj_t *l_dist;
+
+// Creating the UI elements for the settings screen
 lv_obj_t *l_test;
+lv_obj_t *home_stg;
+
+// Creating the UI elements for the picture screen
+lv_obj_t *home_pic;
+
+// Creating the UI elements for the radio screen
+lv_obj_t *home_radio;
+
+// Creating the UI elements for the camera screen
+lv_obj_t *home_cam;
+
+// Creating the UI elements for the distance screen
+lv_obj_t *home_dist;
 
 lv_area_t coords;
 
@@ -175,33 +214,119 @@ void setup() {
 
   lv_fs_fatfs_init();
 
-  // Creating the UI screens
+  // Defining the UI screens
   boot_scr = lv_obj_create(NULL);
   home_scr = lv_obj_create(NULL);
   stg_scr = lv_obj_create(NULL);
+  pic_scr = lv_obj_create(NULL);
+  radio_scr = lv_obj_create(NULL);
+  cam_scr = lv_obj_create(NULL);
+  dist_scr = lv_obj_create(NULL);
 
+  // Defining the UI elements for the boot screen
   img = lv_img_create(boot_scr);
+
+  // Defining the UI elements for the home screen
   stg_btn = lv_btn_create(home_scr);
   l_stg = lv_label_create(stg_btn);
-  l_test = lv_label_create(stg_scr);
+  pic_btn = lv_btn_create(home_scr);
+  l_pic = lv_label_create(pic_btn);
+  radio_btn = lv_btn_create(home_scr);
+  l_radio = lv_label_create(radio_btn);
+  cam_btn = lv_btn_create(home_scr);
+  l_cam = lv_label_create(cam_btn);
+  dist_btn = lv_btn_create(home_scr);
+  l_dist = lv_label_create(dist_btn);
 
-  Serial.printf("Home Screen = %p\n", home_scr);
+  // Defining the UI elements for the settings screen
+  l_test = lv_label_create(stg_scr);
+  home_stg = lv_img_create(stg_scr);
+
+  // Defining the UI elements for the picture screen
+  home_pic = lv_img_create(pic_scr);
+
+  // Defining the UI elements for the radio screen
+  home_radio = lv_img_create(radio_scr);
+
+  // Defining the UI elements for the camera screen
+  home_cam = lv_img_create(cam_scr);
+
+  // Defining the UI elements for the distance screen
+  home_dist = lv_img_create(dist_scr);
 
   // Adding the HPRC Logo image to the boot screen
   lv_obj_align(img, LV_ALIGN_CENTER, 0, 0);
-  lv_img_set_src(img, "S:images/logo.png");
-  lv_obj_add_flag(img, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_add_event_cb(img, activate_scr, LV_EVENT_CLICKED, home_scr);
+  lv_img_set_src(img, "S:images/HPRC_logo.png");
+  lv_obj_add_flag(boot_scr, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(boot_scr, activate_scr, LV_EVENT_CLICKED, home_scr);
 
   // Adding a button for the settings menu to the home screen
-  lv_obj_align(stg_btn, LV_ALIGN_CENTER, 0, 0);
+  lv_obj_align(stg_btn, LV_ALIGN_CENTER, -120, -80);
   lv_obj_set_align(l_stg, LV_ALIGN_CENTER);
   lv_label_set_text(l_stg, "Settings");
   lv_obj_add_flag(stg_btn, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_add_event_cb(stg_btn, activate_scr, LV_EVENT_CLICKED, stg_scr);
 
+  // Adding a button for the picture menu to the home screen
+  lv_obj_align(pic_btn, LV_ALIGN_CENTER, 120, 80);
+  lv_obj_set_align(l_pic, LV_ALIGN_CENTER);
+  lv_label_set_text(l_pic, "Pictures");
+  lv_obj_add_flag(pic_btn, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(pic_btn, activate_scr, LV_EVENT_CLICKED, pic_scr);
+
+  // Adding a button for the radio menu to the home screen
+  lv_obj_align(radio_btn, LV_ALIGN_CENTER, -120, 0);
+  lv_obj_set_align(l_radio, LV_ALIGN_CENTER);
+  lv_label_set_text(l_radio, "Radio Control");
+  lv_obj_add_flag(radio_btn, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(radio_btn, activate_scr, LV_EVENT_CLICKED, radio_scr);
+
+  // Adding a button for the camera menu to the home screen
+  lv_obj_align(cam_btn, LV_ALIGN_CENTER, 120, 0);
+  lv_obj_set_align(l_cam, LV_ALIGN_CENTER);
+  lv_label_set_text(l_cam, "Camera");
+  lv_obj_add_flag(cam_btn, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(cam_btn, activate_scr, LV_EVENT_CLICKED, cam_scr);
+
+  // Adding a button for the distance menu to the home screen
+  lv_obj_align(dist_btn, LV_ALIGN_CENTER, 120, -80);
+  lv_obj_set_align(l_dist, LV_ALIGN_CENTER);
+  lv_label_set_text(l_dist, "Calc Distance");
+  lv_obj_add_flag(dist_btn, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(dist_btn, activate_scr, LV_EVENT_CLICKED, dist_scr);
+
   // Adding a label to the settings screen
   lv_obj_set_align(l_test, LV_ALIGN_CENTER);
+
+  // Adding the home button to the settings screen
+  lv_obj_align(home_stg, LV_ALIGN_TOP_LEFT, 0, 0);
+  lv_img_set_src(home_stg, "S:images/home_icon.png");
+  lv_obj_add_flag(home_stg, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(home_stg, activate_scr, LV_EVENT_CLICKED, home_scr);
+
+  // Adding the home button to the picture screen
+  lv_obj_align(home_pic, LV_ALIGN_TOP_LEFT, 0, 0);
+  lv_img_set_src(home_pic, "S:images/home_icon.png");
+  lv_obj_add_flag(home_pic, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(home_pic, activate_scr, LV_EVENT_CLICKED, home_scr);
+
+  // Adding the home button to the radio screen
+  lv_obj_align(home_radio, LV_ALIGN_TOP_LEFT, 0, 0);
+  lv_img_set_src(home_radio, "S:images/home_icon.png");
+  lv_obj_add_flag(home_radio, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(home_radio, activate_scr, LV_EVENT_CLICKED, home_scr);
+
+  // Adding the home button to the camera screen
+  lv_obj_align(home_cam, LV_ALIGN_TOP_LEFT, 0, 0);
+  lv_img_set_src(home_cam, "S:images/home_icon.png");
+  lv_obj_add_flag(home_cam, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(home_cam, activate_scr, LV_EVENT_CLICKED, home_scr);
+
+  // Adding the home button to the distance screen
+  lv_obj_align(home_dist, LV_ALIGN_TOP_LEFT, 0, 0);
+  lv_img_set_src(home_dist, "S:images/home_icon.png");
+  lv_obj_add_flag(home_dist, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(home_dist, activate_scr, LV_EVENT_CLICKED, home_scr);
 
   lv_scr_load(boot_scr);
 
